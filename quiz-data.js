@@ -38,3 +38,21 @@ window.QUIZ = {
     {q:"Qual foi a frase que você mais disse em 2026?",o:{A:"“Vamos alinhar?”",B:"“Já volto, só vou testar uma coisa.”",C:"“Como você está?”",D:"“Calma, vai dar certo.”"}}
   ]
 };
+
+// Ordem fixa das opções de cada pergunta no modo ao vivo (igual no telão e nos celulares,
+// mas embaralhada para a letra do perfil não seguir sempre a mesma posição).
+window.QUIZ.order = function (i) {
+  var a = ["A", "B", "C", "D"], s = ((i + 1) * 2654435761) >>> 0;
+  function rnd() {
+    s = (s + 0x6D2B79F5) >>> 0;
+    var t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  for (var k = 3; k > 0; k--) {
+    var j = Math.floor(rnd() * (k + 1)), x = a[k];
+    a[k] = a[j]; a[j] = x;
+  }
+  return a;
+};

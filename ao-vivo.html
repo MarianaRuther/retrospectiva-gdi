@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Retrospectiva ao vivo · apresentação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap" style="max-width:1180px">
+
+  <section id="login" class="login card" hidden>
+    <h1 style="font-size:1.8rem;margin-bottom:6px">Apresentação ao vivo</h1>
+    <p class="hint">Digite a chave do painel (a variável ADMIN_KEY da Vercel).</p>
+    <form id="loginform"><input id="key" type="password" autocomplete="off" aria-label="Chave do painel" placeholder="Chave do painel">
+    <button class="btn" type="submit">Entrar</button></form>
+    <div class="err" id="loginerr" role="alert"></div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="garland" id="garland" aria-hidden="true"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+      <span class="eyebrow">Retrospectiva 2026 · GDI · ao vivo</span>
+      <span class="pill" id="conn"><i></i><span id="conntxt">conectado</span></span>
+    </div>
+
+    <div class="hostgrid two">
+      <div class="card" id="stage" style="margin:0"></div>
+      <div class="card" style="margin:0">
+        <h3 style="font-size:1.05rem;margin-bottom:10px">Escaneie para entrar</h3>
+        <div class="qrbox" id="qr" aria-label="QR code para entrar no quiz"></div>
+        <p class="urltxt" id="url"></p>
+        <p class="hint" style="margin-top:12px"><b id="players" style="color:var(--gold);font-size:1.4rem">0</b> pessoas na sala</p>
+        <p class="hint">Atalhos: <kbd>Espaço</kbd> ou <kbd>→</kbd> avança.</p>
+      </div>
+    </div>
+
+    <div class="hostbar">
+      <button class="btn" id="primary" type="button">Começar ▶</button>
+      <span>
+        <button class="linkbtn" id="resetbtn" type="button">Reiniciar sessão</button>
+        <span id="resetask" hidden>Apagar as respostas desta sessão? <button class="linkbtn" id="resetyes" type="button">Sim, reiniciar</button> <button class="linkbtn" id="resetno" type="button">Cancelar</button></span>
+      </span>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="quiz-data.js"></script>
+<script>
+(function(){
+  var Q=QUIZ.questions,P=QUIZ.profiles,N=Q.length,COLORS=["var(--cran)","var(--gold)","var(--mint)","var(--sky)"];
+  var $=function(id){return document.getElementById(id);};
+  var key="";try{key=sessionStorage.getItem("quiz-admin")||"";}catch(e){}
+  var state=null,timer=null,busy=false;
+
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+  var snow=$("snow");for(var f=0;f<18;f++){var d=document.createElement("i");d.style.left=Math.random()*100+"%";d.style.animationDuration=(10+Math.random()*10)+"s";d.style.animationDelay=(-Math.random()*14)+"s";var sz=3+Math.random()*4;d.style.width=d.style.height=sz+"px";snow.appendChild(d);}
+  var g=$("garland");for(var b=0;b<N;b++){g.appendChild(el("span","bulb"));}
+  function garland(st){var lit=0,now=-1;if(st.phase==="answering"){lit=st.q;now=st.q;}else if(st.phase==="results"){lit=st.q+1;}else if(st.phase==="end"){lit=N;}
+    for(var k=0;k<N;k++)g.children[k].className="bulb"+(k<lit?" on":(k===now?" now":""));}
+
+  function drawQR(){
+    var u=location.origin+"/jogar";$("url").textContent=u;
+    try{var qr=qrcode(0,"M");qr.addData(u);qr.make();$("qr").innerHTML=qr.createSvgTag({cellSize:6,margin:0,scalable:true});}
+    catch(e){$("qr").textContent="Não consegui gerar o QR code. Use o link abaixo.";}
+  }
+
+  function api(action){
+    return fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify({action:action})})
+      .then(function(r){return r.json().then(function(j){if(r.status===401)throw {auth:true};if(!r.ok)throw new Error(j.error||"erro");return j;});});
+  }
+  function barBox(q,st){
+    var box=el("div","hopts wide"),counts=st&&st.counts,total=st&&st.total||0,max=counts?Math.max(counts.A,counts.B,counts.C,counts.D):0;
+    QUIZ.order(q).forEach(function(letter,pos){
+      var row=el("div","hopt");row.style.setProperty("--c",COLORS[pos]);
+      row.appendChild(el("span","bg"));row.appendChild(el("span","n",String(pos+1)));row.appendChild(el("span","t",Q[q].o[letter]));
+      if(counts){
+        var cnt=counts[letter],pct=total?Math.round(cnt/total*100):0;
+        if(cnt===max&&max>0){row.classList.add("win");row.appendChild(el("span","tag","Mais votada"));}
+        var pc=el("span","pct",pct+"%");pc.appendChild(el("small","",cnt+(cnt===1?" voto":" votos")));row.appendChild(pc);
+        setTimeout(function(){row.querySelector(".bg").style.width=pct+"%";},120);
+      }
+      box.appendChild(row);
+    });
+    return box;
+  }
+  function draw(st){
+    garland(st);
+    var s=$("stage");s.innerHTML="";
+    var pb=$("primary");
+    if(st.phase==="lobby"){
+      var c=el("div","center");c.style.padding="24px 0";
+      c.appendChild(el("div","bigemoji","🎄"));
+      c.appendChild(el("h1","hq","Retrospectiva da equipe 2026")).style.margin="10px 0";
+      c.appendChild(el("p","lead","Escaneie o QR code ao lado, entre na sala e espere a primeira pergunta."));
+      var n=el("div","lobbyn","0");n.id="lobbyn";c.appendChild(n);c.appendChild(el("p","hint","pessoas na sala"));
+      s.appendChild(c);pb.textContent="Começar ▶";
+    }else if(st.phase==="answering"){
+      s.appendChild(el("div","eyebrow","Pergunta "+(st.q+1)+" de "+N));
+      s.appendChild(el("h2","hq",Q[st.q].q));
+      s.appendChild(barBox(st.q,null));
+      var pr=el("div","status");pr.appendChild(el("span","","Respostas: "));var b2=el("b","","0 de 0");b2.id="answered";pr.appendChild(b2);s.appendChild(pr);
+      var bar=el("div","progress");var fl=el("div");fl.id="progfill";bar.appendChild(fl);s.appendChild(bar);
+      pb.textContent="Mostrar resultado";
+    }else if(st.phase==="results"){
+      s.appendChild(el("div","eyebrow","Resultado · pergunta "+(st.q+1)+" de "+N));
+      s.appendChild(el("h2","hq",Q[st.q].q));
+      s.appendChild(barBox(st.q,st));
+      s.appendChild(el("p","status",st.total+(st.total===1?" pessoa respondeu.":" pessoas responderam.")));
+      pb.textContent=st.q<N-1?"Próxima pergunta →":"Ver o perfil da equipe ▶";
+    }else{
+      var e=st.end||{profiles:{A:0,B:0,C:0,D:0},players:0},tot=e.players||0;
+      var keys=["A","B","C","D"].sort(function(x,y){return e.profiles[y]-e.profiles[x];});
+      s.appendChild(el("div","eyebrow","Fim · o perfil da equipe"));
+      if(tot&&e.profiles[keys[0]]>0){
+        var top=P[keys[0]];
+        s.appendChild(el("div","bigemoji",top.emoji));
+        s.appendChild(el("h2","hq","A equipe é "+top.name.replace(/^O /,"")+"!")).style.margin="8px 0 18px";
+      }else s.appendChild(el("h2","hq","Obrigada por participar!"));
+      var bars=el("div","bars");
+      keys.forEach(function(k){var p=P[k],pct=tot?Math.round(e.profiles[k]/tot*100):0,row=el("div","bar");row.style.setProperty("--c",p.color);
+        var nm=el("div","name");nm.style.fontSize="1.2rem";nm.appendChild(el("span","",p.emoji+" "+p.name));nm.appendChild(el("b","",e.profiles[k]+" · "+pct+"%"));
+        var tr=el("div","track");tr.style.height="18px";var fl2=el("div","fill");tr.appendChild(fl2);row.appendChild(nm);row.appendChild(tr);bars.appendChild(row);
+        setTimeout(function(){fl2.style.width=pct+"%";},120);});
+      s.appendChild(bars);
+      s.appendChild(el("p","status",tot+" "+(tot===1?"pessoa participou.":"pessoas participaram.")));
+      pb.textContent="Nova sessão";
+    }
+  }
+  function live(h){
+    $("players").textContent=h.players||0;
+    var ln=$("lobbyn");if(ln)ln.textContent=h.players||0;
+    if(h.phase==="answering"){
+      var a=h.answered||0,p=h.players||0,t=$("answered");if(t)t.textContent=a+" de "+p;
+      var f=$("progfill");if(f)f.style.width=(p?Math.min(100,Math.round(a/p*100)):0)+"%";
+    }
+  }
+  function tick(){
+    fetch("/api/live?host=1",{headers:{"x-admin-key":key},cache:"no-store"}).then(function(r){return r.json().then(function(j){if(r.status===401)throw {auth:true};if(!r.ok)throw new Error(j.error||"erro");return j;});})
+      .then(function(h){setConn(true);if(!state||state.ver!==h.ver||state.session!==h.session){state=h;draw(h);}live(h);})
+      .catch(function(e){if(e&&e.auth){leave("Chave incorreta.");return;}setConn(false);});
+  }
+  function setConn(ok){$("conn").className="pill"+(ok?"":" off");$("conntxt").textContent=ok?"conectado":"reconectando...";}
+  function act(action){
+    if(busy)return;busy=true;$("primary").disabled=true;
+    api(action).then(function(st){state=null;tick();}).catch(function(e){if(e&&e.auth)leave("Chave incorreta.");}).then(function(){busy=false;$("primary").disabled=false;});
+  }
+  function primary(){
+    if(!state)return;
+    var m={lobby:"start",answering:"reveal",results:"next",end:"reset"};act(m[state.phase]);
+  }
+  $("primary").addEventListener("click",primary);
+  document.addEventListener("keydown",function(e){
+    if($("app").hidden)return;
+    if(e.key===" "||e.key==="ArrowRight"||e.key==="Enter"){if(document.activeElement&&document.activeElement.tagName==="INPUT")return;e.preventDefault();primary();}
+  });
+  $("resetbtn").addEventListener("click",function(){$("resetbtn").hidden=true;$("resetask").hidden=false;});
+  $("resetno").addEventListener("click",function(){$("resetask").hidden=true;$("resetbtn").hidden=false;});
+  $("resetyes").addEventListener("click",function(){$("resetask").hidden=true;$("resetbtn").hidden=false;act("reset");});
+
+  function enter(){$("login").hidden=true;$("app").hidden=false;drawQR();tick();timer=setInterval(tick,1500);}
+  function leave(msg){if(timer){clearInterval(timer);timer=null;}try{sessionStorage.removeItem("quiz-admin");}catch(e){}key="";$("app").hidden=true;$("login").hidden=false;$("loginerr").textContent=msg||"";}
+  $("loginform").addEventListener("submit",function(e){
+    e.preventDefault();key=$("key").value.trim();if(!key)return;$("loginerr").textContent="";
+    fetch("/api/live?host=1",{headers:{"x-admin-key":key},cache:"no-store"}).then(function(r){
+      if(r.status===401){$("loginerr").textContent="Chave incorreta.";return;}
+      if(!r.ok){$("loginerr").textContent="Não consegui carregar. Tente de novo.";return;}
+      try{sessionStorage.setItem("quiz-admin",key);}catch(e){}enter();
+    }).catch(function(){$("loginerr").textContent="Sem conexão. Tente de novo.";});
+  });
+  if(key){enter();}else{$("login").hidden=false;}
+})();
+</script>
+</body>
+</html>

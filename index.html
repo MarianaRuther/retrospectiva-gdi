@@ -9,6 +9,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>
+.qrtop{display:flex;gap:16px;align-items:center;margin:14px 0 4px;padding:12px;border:1.5px dashed #3b6a59;border-radius:18px}
+.qrtop[hidden]{display:none}
+.qrtop p{margin:0;color:var(--mute);font-size:.95rem}
+.qrtop p b{color:var(--snow)}
+.qrimg{flex:none;background:#fff;border-radius:12px;padding:8px;width:132px}
+.qrimg svg{display:block;width:100%;height:auto}
+</style>
 </head>
 <body>
 <div class="snow" id="snow" aria-hidden="true"></div>
@@ -17,6 +25,10 @@
 
   <section id="welcome" class="screen hero">
     <div class="eyebrow">Fim de ano · GDI · RNP</div>
+    <div class="qrtop" id="qrtop">
+      <div class="qrimg" id="qrimg" aria-label="QR code para abrir o quiz no celular"></div>
+      <p><b>Escaneie com a câmera do celular</b> para responder por lá. O QR code leva para este mesmo quiz.</p>
+    </div>
     <h1>Retrospectiva da equipe <em>2026</em></h1>
     <p class="lead">Quase ninguém aqui se viu pessoalmente, então bora descobrir que tipo de colega de home office você é. São 20 perguntas rápidas e zero julgamento.</p>
     <button class="btn" id="start" type="button">Bora! 🎄</button>
@@ -51,9 +63,13 @@
     <div class="toast" id="toast" role="status"></div>
   </section>
 </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="quiz-data.js"></script>
 <script>
 (function(){
+  // QR code da própria página, no começo, para a galera escanear do telão
+  try{var qr0=qrcode(0,"M");qr0.addData(location.origin+"/");qr0.make();document.getElementById("qrimg").innerHTML=qr0.createSvgTag({cellSize:6,margin:0,scalable:true});}
+  catch(e){document.getElementById("qrtop").hidden=true;}
   var PROFILES = QUIZ.profiles, Q = QUIZ.questions, N = Q.length, KEYS = ["A","B","C","D"];
   var $ = function(id){return document.getElementById(id);};
   var state = {screen:"welcome",i:0,answers:[],order:[]};

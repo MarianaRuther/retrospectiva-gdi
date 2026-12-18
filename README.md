@@ -2,10 +2,18 @@
 
 Quiz de 20 perguntas para a equipe responder no celular, com painel ao vivo para quem organiza.
 
-- `/` é o quiz. O time abre pelo QR code, sem login.
-- `/admin` é o painel ao vivo (protegido por senha): total de respostas, quem é quem, árvore de respostas, pergunta por pergunta e QR code para projetar.
+Há dois jeitos de usar:
 
-As respostas guardam só as 20 letras e o perfil. Não há nome, e-mail nem IP.
+**1. Cada pessoa no seu ritmo**
+- `/` é o quiz completo, com QR code logo no começo. O time responde no celular, sem login.
+- `/admin` é o painel ao vivo (protegido por senha): total de respostas, quem é quem, árvore de respostas e pergunta por pergunta.
+
+**2. Apresentação ao vivo, pergunta por pergunta**
+- `/ao-vivo` é a tela do host (protegida pela mesma senha). Projete na reunião: mostra o QR code, uma pergunta de cada vez e, quando você clica em "Mostrar resultado", a opção mais votada. Espaço ou seta para a direita avança.
+- `/jogar` é a tela dos participantes (o QR code do `/ao-vivo` leva para ela). Cada pergunta aparece no celular, a pessoa vota, vê o resultado quando você mostra e, no fim, descobre o seu perfil e o perfil da equipe.
+- Para começar outra rodada, use "Reiniciar sessão" no `/ao-vivo`: as respostas da rodada anterior são deixadas de lado.
+
+As respostas guardam só letras e perfis. Não há nome, e-mail nem IP.
 
 ## Como subir na Vercel
 

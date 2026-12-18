@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrospectiva ao vivo · 2026</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap">
+  <div class="garland" id="garland" aria-hidden="true"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <span class="eyebrow">Retrospectiva 2026 · GDI</span>
+    <span class="pill" id="conn"><i></i><span id="conntxt">conectado</span></span>
+  </div>
+  <section id="view" class="screen" aria-live="polite"></section>
+</main>
+<script src="quiz-data.js"></script>
+<script>
+(function(){
+  var Q=QUIZ.questions,P=QUIZ.profiles,N=Q.length,COLORS=["var(--cran)","var(--gold)","var(--mint)","var(--sky)"];
+  var $=function(id){return document.getElementById(id);};
+  var pid="";try{pid=localStorage.getItem("live-pid")||"";}catch(e){}
+  if(!pid){pid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,10);try{localStorage.setItem("live-pid",pid);}catch(e){}}
+  var votes={session:"",v:{}};
+  try{var sv=JSON.parse(localStorage.getItem("live-votes")||"null");if(sv&&sv.v)votes=sv;}catch(e){}
+  function saveVotes(){try{localStorage.setItem("live-votes",JSON.stringify(votes));}catch(e){}}
+  var state=null,joined="";
+
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+  function post(body){return fetch("/api/live",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){j._status=r.status;return j;});});}
+
+  // neve e pisca-pisca
+  var snow=$("snow");for(var f=0;f<22;f++){var d=document.createElement("i");d.style.left=Math.random()*100+"%";d.style.animationDuration=(9+Math.random()*10)+"s";d.style.animationDelay=(-Math.random()*14)+"s";var sz=3+Math.random()*5;d.style.width=d.style.height=sz+"px";snow.appendChild(d);}
+  var g=$("garland");for(var b=0;b<N;b++){g.appendChild(el("span","bulb"));}
+  function garland(st){
+    var lit=0,now=-1;
+    if(st.phase==="answering"){lit=st.q;now=st.q;}else if(st.phase==="results"){lit=st.q+1;}else if(st.phase==="end"){lit=N;}
+    for(var k=0;k<N;k++)g.children[k].className="bulb"+(k<lit?" on":(k===now?" now":""));
+  }
+
+  function optRow(letter,pos,q,st,mode){
+    var o=Q[q].o[letter],row=el(mode==="vote"?"button":"div","hopt");
+    row.style.setProperty("--c",COLORS[pos]);
+    if(mode==="vote")row.type="button";
+    var bg=el("span","bg");row.appendChild(bg);
+    row.appendChild(el("span","n",String(pos+1)));
+    row.appendChild(el("span","t",o));
+    return row;
+  }
+  function myProfile(){
+    var c={A:0,B:0,C:0,D:0},qs=Object.keys(votes.v).map(Number).sort(function(a,b){return a-b;}),last=null,n=0;
+    qs.forEach(function(i){var l=votes.v[i];if(c[l]!==undefined){c[l]++;last=l;n++;}});
+    if(!n)return null;
+    var keys=["A","B","C","D"].sort(function(x,y){if(c[y]!==c[x])return c[y]-c[x];if(x===last)return -1;if(y===last)return 1;return x<y?-1:1;});
+    return {main:keys[0],second:keys[1],c:c,n:n};
+  }
+  function barRow(p,pct,note){
+    var row=el("div","bar");row.style.setProperty("--c",p.color);
+    var nm=el("div","name");nm.appendChild(el("span","",p.emoji+" "+p.name));nm.appendChild(el("b","",pct+"%"+(note||"")));
+    var tr=el("div","track"),fl=el("div","fill");tr.appendChild(fl);row.appendChild(nm);row.appendChild(tr);
+    setTimeout(function(){fl.style.width=pct+"%";},120);return row;
+  }
+
+  function draw(st){
+    var v=$("view");v.innerHTML="";garland(st);
+    v.style.animation="none";void v.offsetWidth;v.style.animation="";
+    if(st.phase==="lobby"){
+      var c=el("div","center");c.style.padding="40px 0";
+      c.appendChild(el("div","bigemoji","🎄"));
+      c.appendChild(el("h1","hq","Você está dentro!"));
+      c.appendChild(el("p","lead","Aguarde: a primeira pergunta aparece aqui assim que a apresentação começar."));
+      v.appendChild(c);return;
+    }
+    if(st.phase==="answering"){
+      v.appendChild(el("div","qhead")).appendChild(el("span","","Pergunta "+(st.q+1)+" de "+N));
+      v.appendChild(el("h2","q",Q[st.q].q));
+      var box=el("div","hopts"),mine=votes.v[st.q];
+      QUIZ.order(st.q).forEach(function(letter,pos){
+        var row=optRow(letter,pos,st.q,st,"vote");
+        if(mine===letter)row.classList.add("sel");
+        row.addEventListener("click",function(){vote(st,letter,box);});
+        box.appendChild(row);
+      });
+      v.appendChild(box);
+      var s=el("p","hint",mine?"Resposta enviada ✓ Você pode trocar até o resultado aparecer.":"Toque na opção que mais combina com você.");s.id="votehint";s.style.marginTop="14px";v.appendChild(s);
+      return;
+    }
+    if(st.phase==="results"){
+      v.appendChild(el("div","qhead")).appendChild(el("span","","Resultado · pergunta "+(st.q+1)+" de "+N));
+      v.appendChild(el("h2","q",Q[st.q].q));
+      var max=Math.max(st.counts.A,st.counts.B,st.counts.C,st.counts.D),box2=el("div","hopts"),mine2=votes.v[st.q];
+      QUIZ.order(st.q).forEach(function(letter,pos){
+        var row=optRow(letter,pos,st.q,st,"bar"),cnt=st.counts[letter],pct=st.total?Math.round(cnt/st.total*100):0;
+        if(cnt===max&&max>0){row.classList.add("win");row.appendChild(el("span","tag","Mais votada"));}
+        if(mine2===letter){row.classList.add("mine");row.appendChild(el("span","tag you","Você"));}
+        var pc=el("span","pct",pct+"%");pc.appendChild(el("small","",cnt+(cnt===1?" voto":" votos")));row.appendChild(pc);
+        box2.appendChild(row);
+        setTimeout(function(){row.querySelector(".bg").style.width=pct+"%";},120);
+      });
+      v.appendChild(box2);
+      var msg="";
+      if(mine2){msg=(st.counts[mine2]===max&&max>0)?"Você está com a maioria da equipe! 🙌":"Você pensa diferente da maioria. Isso é raro e bonito. ✨";}
+      else msg="Você não votou nessa. Na próxima!";
+      var m=el("p","hint",msg+" Aguarde a próxima pergunta.");m.style.marginTop="14px";v.appendChild(m);
+      return;
+    }
+    // fim
+    var mp=myProfile();
+    v.appendChild(el("div","eyebrow","Fim · seu perfil na Retrospectiva 2026"));
+    if(mp){
+      var p=P[mp.main];
+      v.appendChild(el("div","bigemoji",p.emoji));
+      v.appendChild(el("h2","hq",p.name)).style.margin="8px 0 6px";
+      v.appendChild(el("p","also","Com um toque de "+P[mp.second].name.replace(/^O /,"")+"."));
+      var card=el("div","card");card.appendChild(el("p","",p.desc));v.appendChild(card);
+      var facts=el("div","facts");
+      [["Superpoder",p.power],["Kryptonita",p.kryp],["Frase típica",p.said],["Combina com",p.match]].forEach(function(f){var d=el("div","fact");d.style.setProperty("--c",p.color);d.appendChild(el("b","",f[0]));d.appendChild(el("span","",f[1]));facts.appendChild(d);});
+      v.appendChild(facts);
+    }else{
+      v.appendChild(el("h2","hq","Obrigada por participar!")).style.margin="8px 0 10px";
+      v.appendChild(el("p","lead","Você entrou, mas não votou em nenhuma pergunta. Olhe o telão para ver o perfil da equipe."));
+    }
+    var tc=el("div","card");tc.appendChild(el("h3","","O perfil da equipe")).style.marginBottom="12px";
+    var bars=el("div","bars"),e=st.end||{profiles:{A:0,B:0,C:0,D:0},players:0},tot=e.players||0;
+    ["A","B","C","D"].sort(function(x,y){return e.profiles[y]-e.profiles[x];}).forEach(function(k){bars.appendChild(barRow(P[k],tot?Math.round(e.profiles[k]/tot*100):0," · "+e.profiles[k]));});
+    tc.appendChild(bars);v.appendChild(tc);
+  }
+
+  function vote(st,letter,box){
+    votes.v[st.q]=letter;saveVotes();
+    Array.prototype.forEach.call(box.children,function(c,i){c.classList.toggle("sel",QUIZ.order(st.q)[i]===letter);});
+    var h=$("votehint");if(h)h.textContent="Enviando...";
+    post({action:"vote",pid:pid,q:st.q,letter:letter}).then(function(j){
+      if(j._status===409){if(j.state)apply(j.state,true);return;}
+      if(j.error)throw new Error(j.error);
+      var h2=$("votehint");if(h2)h2.textContent="Resposta enviada ✓ Você pode trocar até o resultado aparecer.";
+    }).catch(function(){var h3=$("votehint");if(h3)h3.textContent="Não consegui enviar. Toque na opção de novo.";});
+  }
+
+  function apply(st,force){
+    if(votes.session!==st.session){votes={session:st.session,v:{}};saveVotes();}
+    if(joined!==st.session){joined=st.session;post({action:"join",pid:pid}).catch(function(){joined="";});}
+    if(!force&&state&&state.ver===st.ver&&state.session===st.session)return;
+    state=st;draw(st);
+  }
+  function setConn(ok){$("conn").className="pill"+(ok?"":" off");$("conntxt").textContent=ok?"conectado":"reconectando...";}
+  function poll(){
+    fetch("/api/live",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(st){setConn(true);apply(st);}).catch(function(){setConn(false);});
+  }
+  poll();setInterval(poll,2000);
+})();
+</script>
+</body>
+</html>
