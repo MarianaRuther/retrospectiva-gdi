@@ -91,6 +91,10 @@ module.exports = async (req, res) => {
     let next = null;
 
     if (action === "reset") {
+      // apaga de verdade os votos e as pessoas da sessão que está terminando
+      const dead = [pKey(st.session)];
+      for (let i = 0; i < N; i++) dead.push(qKey(st.session, i));
+      await redis([["DEL"].concat(dead)]);
       next = fresh(st.ver);
     } else if (action === "start") {
       if (st.phase !== "lobby") return res.status(200).json(st);

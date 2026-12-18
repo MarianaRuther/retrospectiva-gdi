@@ -1,14 +1,19 @@
 /* Estilos do modo ao vivo (host e participantes). Complementa o style.css. */
-.hq{font-size:clamp(1.7rem,4vw,3.4rem);font-weight:800;margin:6px 0 22px;line-height:1.1}
+.hq{font-size:clamp(1.6rem,3.2vw,2.8rem);font-weight:800;margin:6px 0 20px;line-height:1.1}
 .hopts{display:grid;gap:12px;grid-template-columns:1fr}
-@media(min-width:760px){.hopts.wide{grid-template-columns:1fr 1fr;gap:16px}}
 .hopt{position:relative;overflow:hidden;display:flex;gap:14px;align-items:center;min-height:68px;padding:14px 16px;border:2px solid var(--line);border-radius:18px;background:rgba(255,255,255,.06);text-align:left;width:100%;font-size:1.05rem;transition:border-color .2s,transform .15s}
 button.hopt:hover{border-color:var(--gold);background:rgba(255,255,255,.1)}
-.hopts.wide .hopt{min-height:96px;padding:20px 22px;font-size:clamp(1.1rem,2vw,1.6rem)}
+.hopts.wide .hopt{min-height:78px;padding:14px 22px;font-size:clamp(1.05rem,1.7vw,1.45rem)}
 .hopt .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--c);color:#201700;position:relative;z-index:1}
-.hopt .t{position:relative;z-index:1;flex:1}
+.hopt .t{position:relative;z-index:1;flex:1;min-width:0;overflow-wrap:anywhere}
 .hopt .bg{position:absolute;inset:0;width:0;background:var(--c);opacity:.3;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.hopt .pct{position:relative;z-index:1;margin-left:auto;font-family:var(--font-display);font-weight:800;font-size:1.5rem;white-space:nowrap}
+.hopt .pct{position:relative;z-index:1;flex:none;margin-left:auto;font-family:var(--font-display);font-weight:800;font-size:1.5rem;white-space:nowrap}
+@media(max-width:560px){
+  .hopt{flex-wrap:wrap;row-gap:8px}
+  .hopt .t{flex:1 1 calc(100% - 52px)}
+  .hopt .pct{margin-left:48px}
+  .hopt .tag{margin-left:0}
+}
 .hopt .pct small{font-family:var(--font-body);font-weight:500;font-size:.8rem;color:var(--mute);margin-left:4px}
 .hopt.win{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,192,79,.25)}
 .hopt.mine{outline:3px solid var(--snow);outline-offset:-3px}
@@ -29,9 +34,10 @@ button.hopt.sel{background:var(--gold);border-color:var(--gold);color:#2a1d00}
 .progress{height:12px;border-radius:99px;background:#0a211b;overflow:hidden;margin-top:10px}
 .progress>div{height:100%;background:var(--mint);width:0;transition:width .5s}
 .hostgrid{display:grid;gap:18px}
-@media(min-width:900px){.hostgrid.two{grid-template-columns:1.7fr 1fr}}
+.hostgrid>*{min-width:0}
+@media(min-width:900px){.hostgrid.two{grid-template-columns:minmax(0,2.5fr) minmax(220px,1fr)}}
 .qrbox{background:#fff;border-radius:16px;padding:12px;width:max-content;max-width:100%}
-.qrbox svg{display:block;width:min(240px,60vw);height:auto}
+.qrbox svg{display:block;width:min(210px,60vw);height:auto}
 .urltxt{word-break:break-all;color:var(--mute);font-size:.9rem;margin:10px 0 0}
 .login{max-width:420px;margin:12vh auto 0}
 .login input{width:100%;background:var(--pine);border:1.5px solid #3b6a59;border-radius:12px;color:var(--snow);padding:12px;font:inherit;margin:10px 0}

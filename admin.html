@@ -95,6 +95,13 @@
         <h3 style="font-size:1.2rem;margin-bottom:10px">Acabaram de responder</h3>
         <ul class="feed" id="feed"></ul>
       </div>
+      <div class="card span2">
+        <h3 style="font-size:1.2rem;margin-bottom:6px">Zerar respostas</h3>
+        <p class="hint">Apaga as respostas do quiz e também os votos da apresentação ao vivo. Use depois dos testes, antes de abrir para o time. Não dá para desfazer.</p>
+        <button class="btn ghost" id="wipe" type="button">Zerar todas as respostas</button>
+        <span id="wipeask" hidden>Tem certeza? <button class="btn" id="wipeyes" type="button" style="background:var(--cran);color:#fff;padding:10px 18px">Sim, apagar tudo</button> <button class="btn ghost" id="wipeno" type="button" style="padding:10px 18px">Cancelar</button></span>
+        <p class="hint" id="wipemsg" role="status" style="margin-top:10px"></p>
+      </div>
     </div>
   </section>
 </main>
@@ -214,6 +221,15 @@
     load().then(function(){try{sessionStorage.setItem("quiz-admin",key);}catch(e){}enter();}).catch(function(err){
       $("loginerr").textContent=(err&&err.auth)?"Chave incorreta.":"Não consegui carregar: "+(err&&err.message||"erro");
     });
+  });
+  $("wipe").addEventListener("click",function(){$("wipe").hidden=true;$("wipeask").hidden=false;$("wipemsg").textContent="";});
+  $("wipeno").addEventListener("click",function(){$("wipeask").hidden=true;$("wipe").hidden=false;});
+  $("wipeyes").addEventListener("click",function(){
+    $("wipeask").hidden=true;$("wipe").hidden=false;$("wipemsg").textContent="Apagando...";
+    fetch("/api/reset",{method:"POST",headers:{"Content-Type":"application/json","x-admin-key":key},body:JSON.stringify({scope:"all"})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"erro");return j;});})
+      .then(function(){$("wipemsg").textContent="Pronto, tudo zerado. O painel atualiza em instantes.";})
+      .catch(function(e){$("wipemsg").textContent="Não consegui apagar: "+(e&&e.message||"erro");});
   });
   if(key){enter();}else{$("login").hidden=false;}
 })();
