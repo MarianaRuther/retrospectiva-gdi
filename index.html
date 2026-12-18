@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retrospectiva da equipe 2026</title>
+<meta name="description" content="Quiz de fim de ano da equipe: 20 perguntas rápidas para descobrir que tipo de colega de home office você é.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap">
+  <div class="garland" id="garland" aria-hidden="true"></div>
+
+  <section id="welcome" class="screen hero">
+    <div class="eyebrow">Fim de ano · GDI · RNP</div>
+    <h1>Retrospectiva da equipe <em>2026</em></h1>
+    <p class="lead">Quase ninguém aqui se viu pessoalmente, então bora descobrir que tipo de colega de home office você é. São 20 perguntas rápidas e zero julgamento.</p>
+    <button class="btn" id="start" type="button">Bora! 🎄</button>
+    <div class="meta"><span>⏱ uns 4 minutos</span><span>📱 responda no celular</span><span>🕵️ anônimo: não pedimos nome</span></div>
+  </section>
+
+  <section id="quiz" class="screen" hidden>
+    <div class="qhead"><button class="back" id="back" type="button">← voltar</button><span id="count"></span></div>
+    <h2 class="q" id="qtext" tabindex="-1"></h2>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <section id="result" class="screen result" hidden>
+    <div class="eyebrow">Seu perfil na Retrospectiva 2026</div>
+    <div class="badge" id="rbadge"></div>
+    <h2 id="rtitle"></h2>
+    <p class="also" id="ralso"></p>
+    <div class="card"><p id="rdesc"></p></div>
+    <div class="facts" id="rfacts"></div>
+    <div class="card"><h3 style="font-size:1.1rem;margin-bottom:14px">Seu mix de perfis</h3><div class="bars" id="rbars"></div></div>
+    <div class="card">
+      <h3 style="font-size:1.1rem;margin-bottom:4px">O time até agora <span id="live" style="color:var(--mint);font-size:.8rem;font-weight:600">● ao vivo</span></h3>
+      <p class="hint" id="teamtotal">Carregando as respostas da galera...</p>
+      <div class="bars" id="teambars"></div>
+    </div>
+    <p class="warn" id="saveerr" hidden>Não consegui registrar a sua resposta. <button class="btn ghost" id="retry" type="button" style="padding:6px 12px;margin-left:6px">Tentar de novo</button></p>
+    <div class="actions">
+      <button class="btn" id="copy" type="button">Copiar meu resultado</button>
+      <button class="btn ghost" id="again" type="button">Refazer o quiz</button>
+    </div>
+    <div class="copybox" id="copybox"><p class="hint">Copie o texto abaixo e mande no grupo:</p><textarea id="copytext" readonly></textarea></div>
+    <div class="toast" id="toast" role="status"></div>
+  </section>
+</main>
+<script src="quiz-data.js"></script>
+<script>
+(function(){
+  var PROFILES = QUIZ.profiles, Q = QUIZ.questions, N = Q.length, KEYS = ["A","B","C","D"];
+  var $ = function(id){return document.getElementById(id);};
+  var state = {screen:"welcome",i:0,answers:[],order:[]};
+  var sent = false, poll = null;
+
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+  // pisca-pisca
+  var g=$("garland");for(var b=0;b<N;b++){var s=document.createElement("span");s.className="bulb";g.appendChild(s);}
+  function garland(){
+    var bulbs=g.children;
+    for(var k=0;k<N;k++){
+      bulbs[k].className="bulb"+(state.screen==="result"||k<state.i?" on":(state.screen==="quiz"&&k===state.i?" now":""));
+    }
+  }
+  // neve
+  var snow=$("snow");for(var f=0;f<26;f++){var d=document.createElement("i");d.style.left=Math.random()*100+"%";d.style.animationDuration=(9+Math.random()*10)+"s";d.style.animationDelay=(-Math.random()*14)+"s";var sz=3+Math.random()*5;d.style.width=d.style.height=sz+"px";snow.appendChild(d);}
+
+  function show(name){
+    ["welcome","quiz","result"].forEach(function(n){var el=$(n);el.hidden=(n!==name);if(n===name){el.style.animation="none";void el.offsetWidth;el.style.animation="";}});
+    state.screen=name;garland();
+    if(name!=="result"&&poll){clearInterval(poll);poll=null;}
+  }
+  function startQuiz(){
+    state.answers=[];state.i=0;sent=false;state.order=Q.map(function(){return shuffle(KEYS);});
+    renderQ();show("quiz");
+  }
+  function renderQ(){
+    var q=Q[state.i];
+    $("count").textContent="Pergunta "+(state.i+1)+" de "+N;
+    $("qtext").textContent=q.q;
+    $("back").disabled=state.i===0;
+    var box=$("opts");box.innerHTML="";
+    state.order[state.i].forEach(function(key,idx){
+      var btn=document.createElement("button");btn.type="button";btn.className="opt";
+      var on=state.answers[state.i]===key;
+      btn.setAttribute("aria-pressed",on?"true":"false");
+      if(on)btn.className+=" sel";
+      var dot=document.createElement("span");dot.className="dot";dot.textContent=String(idx+1);
+      var txt=document.createElement("span");txt.textContent=q.o[key];
+      btn.appendChild(dot);btn.appendChild(txt);
+      btn.addEventListener("click",function(){choose(key,btn);});
+      box.appendChild(btn);
+    });
+  }
+  function choose(key,btn){
+    state.answers[state.i]=key;
+    Array.prototype.forEach.call($("opts").children,function(c){c.classList.remove("sel");c.setAttribute("aria-pressed","false");});
+    btn.classList.add("sel");btn.setAttribute("aria-pressed","true");
+    setTimeout(function(){
+      if(state.i<N-1){state.i++;renderQ();garland();$("qtext").focus({preventScroll:true});window.scrollTo({top:0,behavior:"smooth"});}
+      else{state.i=N;finish();}
+    },320);
+  }
+  function tally(){
+    var c={A:0,B:0,C:0,D:0};state.answers.forEach(function(k){if(c[k]!==undefined)c[k]++;});
+    var last=state.answers[N-1];
+    var sorted=KEYS.slice().sort(function(x,y){
+      if(c[y]!==c[x])return c[y]-c[x];
+      if(x===last)return -1;if(y===last)return 1;return KEYS.indexOf(x)-KEYS.indexOf(y);
+    });
+    return {c:c,sorted:sorted};
+  }
+  function barRow(p,pct){
+    var row=document.createElement("div");row.className="bar";row.style.setProperty("--c",p.color);
+    var name=document.createElement("div");name.className="name";
+    var a=document.createElement("span");a.textContent=p.emoji+" "+p.name;
+    var b=document.createElement("b");b.textContent=pct+"%";
+    name.appendChild(a);name.appendChild(b);
+    var tr=document.createElement("div");tr.className="track";
+    var fl=document.createElement("div");fl.className="fill";tr.appendChild(fl);
+    row.appendChild(name);row.appendChild(tr);
+    setTimeout(function(){fl.style.width=pct+"%";},120);
+    return row;
+  }
+  function resultText(){
+    var t=tally(),p=PROFILES[t.sorted[0]];
+    return "Meu perfil na Retrospectiva da Equipe 2026: "+p.emoji+" "+p.name+" ("+Math.round(t.c[t.sorted[0]]/N*100)+"%). Descubra o seu: "+location.origin;
+  }
+
+  function renderTeam(data){
+    var box=$("teambars");box.innerHTML="";
+    if(!data||!data.total){$("teamtotal").textContent="Você é a primeira pessoa a responder!";return;}
+    $("teamtotal").textContent=data.total+(data.total===1?" pessoa já respondeu.":" pessoas já responderam.");
+    KEYS.slice().sort(function(x,y){return data.profiles[y]-data.profiles[x];}).forEach(function(k){
+      box.appendChild(barRow(PROFILES[k],Math.round(data.profiles[k]/data.total*100)));
+    });
+  }
+  function loadTeam(){
+    fetch("/api/stats",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){if(d&&!d.error)renderTeam(d);}).catch(function(){});
+  }
+  function submit(){
+    $("saveerr").hidden=true;
+    fetch("/api/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers:state.answers})})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||"erro");return j;});})
+      .then(function(d){sent=true;renderTeam(d);})
+      .catch(function(){$("saveerr").hidden=false;$("teamtotal").textContent="Não deu para carregar o time agora.";});
+  }
+
+  function finish(){
+    var t=tally(),main=PROFILES[t.sorted[0]],second=PROFILES[t.sorted[1]];
+    $("rbadge").textContent=main.emoji;$("rtitle").textContent=main.name;
+    $("ralso").textContent="Com um toque de "+second.name.replace(/^O /,"")+".";
+    $("rdesc").textContent=main.desc;
+    var facts=[["Superpoder",main.power],["Kryptonita",main.kryp],["Frase típica",main.said],["Combina com",main.match]];
+    var fb=$("rfacts");fb.innerHTML="";
+    facts.forEach(function(f){var d=document.createElement("div");d.className="fact";d.style.setProperty("--c",main.color);var b=document.createElement("b");b.textContent=f[0];var s=document.createElement("span");s.textContent=f[1];d.appendChild(b);d.appendChild(s);fb.appendChild(d);});
+    var bars=$("rbars");bars.innerHTML="";
+    t.sorted.forEach(function(k){bars.appendChild(barRow(PROFILES[k],Math.round(t.c[k]/N*100)));});
+    $("copybox").classList.remove("show");$("toast").textContent="";
+    show("result");window.scrollTo({top:0});
+    if(!sent)submit();
+    if(poll)clearInterval(poll);
+    poll=setInterval(function(){if(sent)loadTeam();},5000);
+  }
+
+  $("start").addEventListener("click",startQuiz);
+  $("retry").addEventListener("click",submit);
+  $("again").addEventListener("click",function(){state.screen="welcome";state.i=0;show("welcome");window.scrollTo({top:0});});
+  $("back").addEventListener("click",function(){if(state.i>0){state.i--;renderQ();garland();}});
+  $("copy").addEventListener("click",function(){
+    var txt=resultText(),ta=$("copytext");ta.value=txt;
+    var done=function(){$("toast").textContent="Copiado! Agora é só colar no grupo. 🎉";};
+    var fallback=function(){$("copybox").classList.add("show");ta.focus();ta.select();$("toast").textContent="";};
+    try{navigator.clipboard.writeText(txt).then(done,fallback);}catch(e){fallback();}
+  });
+  show("welcome");
+})();
+</script>
+</body>
+</html>

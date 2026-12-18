@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel ao vivo · Retrospectiva 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.wrap.wide{max-width:1040px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800}
+.live{display:inline-flex;align-items:center;gap:8px;color:var(--mint);font-weight:600;font-size:.9rem}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--mint);animation:pulse2 1.4s ease-in-out infinite}
+.live.off{color:var(--gold)}.live.off i{background:var(--gold);animation:none}
+@keyframes pulse2{50%{opacity:.35}}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:860px){.grid{grid-template-columns:1.6fr 1fr}.span2{grid-column:1/-1}}
+.big{font-family:var(--font-display);font-weight:800;font-size:clamp(3.4rem,12vw,6rem);line-height:1;color:var(--gold)}
+.big small{display:block;font-family:var(--font-body);font-size:1rem;font-weight:500;color:var(--mute);margin-top:6px}
+.qrbox{background:#fff;border-radius:16px;padding:12px;width:max-content;max-width:100%}
+.qrbox svg{display:block;width:min(220px,60vw);height:auto}
+.urltxt{word-break:break-all;color:var(--mute);font-size:.9rem;margin:10px 0 0}
+.pbars{display:grid;gap:16px}
+.pbar .name{display:flex;justify-content:space-between;gap:8px;font-size:1.05rem;margin-bottom:6px}
+.pbar .track{height:18px}
+.tree,.tree ul{list-style:none;margin:0;padding:0}
+.tree ul{margin-left:14px;padding-left:16px;border-left:2px solid var(--line)}
+.tree li{margin:6px 0}
+.tree details>summary{cursor:pointer;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);display:flex;gap:10px;align-items:center;list-style:none}
+.tree details>summary::-webkit-details-marker{display:none}
+.tree details>summary::before{content:"▸";color:var(--gold);transition:transform .15s}
+.tree details[open]>summary::before{transform:rotate(90deg)}
+.tree .cnt{margin-left:auto;color:var(--mute);font-size:.9rem;white-space:nowrap}
+.leaf{padding:6px 10px;border-left:3px solid var(--c,var(--gold));background:rgba(255,255,255,.03);border-radius:0 10px 10px 0;font-size:.93rem}
+.leaf .qn{display:block;color:var(--mute);font-size:.78rem}
+.qlist details{border-bottom:1px solid var(--line);padding:8px 0}
+.qlist summary{cursor:pointer;font-weight:600}
+.qlist .opts2{display:grid;gap:8px;margin:10px 0 4px}
+.opt2 .name{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;margin-bottom:4px}
+.opt2 .track{height:10px}
+.feed{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.feed li{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.05);padding:8px 12px;border-radius:12px;animation:in .35s ease both}
+.feed time{margin-left:auto;color:var(--mute);font-size:.82rem}
+.login{max-width:420px;margin:12vh auto 0}
+.login input{width:100%;background:var(--pine);border:1.5px solid #3b6a59;border-radius:12px;color:var(--snow);padding:12px;font:inherit;margin:10px 0}
+.err{color:var(--cran);min-height:1.4em}
+.empty{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap wide">
+
+  <section id="login" class="login card" hidden>
+    <h1 style="font-size:1.8rem;margin-bottom:6px">Painel da equipe</h1>
+    <p class="hint">Digite a chave do painel (a variável ADMIN_KEY que você definiu na Vercel).</p>
+    <form id="loginform"><input id="key" type="password" autocomplete="off" aria-label="Chave do painel" placeholder="Chave do painel">
+    <button class="btn" type="submit">Entrar</button></form>
+    <div class="err" id="loginerr" role="alert"></div>
+  </section>
+
+  <section id="dash" hidden>
+    <div class="top">
+      <div><div class="eyebrow">Retrospectiva 2026 · GDI</div><h1>Painel ao vivo</h1></div>
+      <span class="live" id="live"><i></i><span id="livetxt">ao vivo</span></span>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="big"><span id="total">0</span><small>pessoas já responderam</small></div></div>
+      <div class="card">
+        <h3 style="font-size:1.05rem;margin-bottom:10px">Escaneie para responder</h3>
+        <div class="qrbox" id="qr" aria-label="QR code do quiz"></div>
+        <p class="urltxt" id="url"></p>
+      </div>
+      <div class="card span2">
+        <h3 style="font-size:1.2rem;margin-bottom:14px">Quem é quem na equipe</h3>
+        <div class="pbars" id="pbars"></div>
+      </div>
+      <div class="card span2">
+        <h3 style="font-size:1.2rem;margin-bottom:4px">Árvore de respostas</h3>
+        <p class="hint">Equipe → perfil → resposta mais escolhida em cada pergunta por quem tem esse perfil. Clique para abrir os ramos.</p>
+        <ul class="tree" id="tree"></ul>
+      </div>
+      <div class="card">
+        <h3 style="font-size:1.2rem;margin-bottom:10px">Pergunta por pergunta</h3>
+        <div class="qlist" id="qlist"></div>
+      </div>
+      <div class="card">
+        <h3 style="font-size:1.2rem;margin-bottom:10px">Acabaram de responder</h3>
+        <ul class="feed" id="feed"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="quiz-data.js"></script>
+<script>
+(function(){
+  var P = QUIZ.profiles, Q = QUIZ.questions, KEYS = ["A","B","C","D"];
+  var $ = function(id){return document.getElementById(id);};
+  var key = "";
+  try{key = sessionStorage.getItem("quiz-admin")||"";}catch(e){}
+  var openQ = {}, timer = null;
+
+  // neve
+  var snow=$("snow");for(var f=0;f<18;f++){var d=document.createElement("i");d.style.left=Math.random()*100+"%";d.style.animationDuration=(10+Math.random()*10)+"s";d.style.animationDelay=(-Math.random()*14)+"s";var sz=3+Math.random()*4;d.style.width=d.style.height=sz+"px";snow.appendChild(d);}
+
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+  function pct(n,t){return t?Math.round(n/t*100):0;}
+  function ago(ts){var s=Math.max(0,Math.round((Date.now()-ts)/1000));if(s<60)return "agora há pouco";var m=Math.round(s/60);if(m<60)return "há "+m+" min";return "há "+Math.round(m/60)+" h";}
+  function bar(color,p){var tr=el("div","track"),fl=el("div","fill");fl.style.setProperty("--c",color);fl.style.width=p+"%";tr.appendChild(fl);return tr;}
+
+  // QR do link de participação (a raiz do site)
+  function drawQR(){
+    var u=location.origin+"/";
+    $("url").textContent=u;
+    try{var qr=qrcode(0,"M");qr.addData(u);qr.make();$("qr").innerHTML=qr.createSvgTag({cellSize:6,margin:0,scalable:true});}
+    catch(e){$("qr").textContent="Não consegui gerar o QR code. Use o link ao lado.";}
+  }
+
+  function renderTotals(d){$("total").textContent=d.total;}
+  function renderProfiles(d){
+    var box=$("pbars");box.innerHTML="";
+    KEYS.slice().sort(function(a,b){return d.profiles[b]-d.profiles[a];}).forEach(function(k){
+      var p=P[k],row=el("div","pbar");
+      var name=el("div","name");name.appendChild(el("span","",p.emoji+" "+p.name));
+      name.appendChild(el("b","",d.profiles[k]+" · "+pct(d.profiles[k],d.total)+"%"));
+      row.appendChild(name);row.appendChild(bar(p.color,pct(d.profiles[k],d.total)));box.appendChild(row);
+    });
+    if(!d.total){box.innerHTML="";box.appendChild(el("p","empty","Ainda sem respostas. Peça para a galera escanear o QR code!"));}
+  }
+  function topOption(counts){
+    var best="A";KEYS.forEach(function(k){if(counts[k]>counts[best])best=k;});
+    return counts[best]>0?best:null;
+  }
+  function renderTree(d){
+    var tree=$("tree"),wasOpen={};
+    Array.prototype.forEach.call(tree.querySelectorAll("details"),function(x){wasOpen[x.dataset.k]=x.open;});
+    tree.innerHTML="";
+    var root=el("li"),rd=el("details");rd.dataset.k="root";rd.open=wasOpen.root!==undefined?wasOpen.root:true;
+    var rs=el("summary");rs.appendChild(el("b","","🎄 Equipe"));rs.appendChild(el("span","cnt",d.total+" respostas"));rd.appendChild(rs);
+    var ul=el("ul");
+    KEYS.slice().sort(function(a,b){return d.profiles[b]-d.profiles[a];}).forEach(function(k){
+      var p=P[k],bp=d.byProfile[k],li=el("li"),det=el("details");det.dataset.k=k;det.open=!!wasOpen[k];
+      var sm=el("summary");sm.appendChild(el("span","",p.emoji+" "+p.name));sm.appendChild(el("span","cnt",bp.n+" · "+pct(bp.n,d.total)+"%"));det.appendChild(sm);
+      var sub=el("ul");
+      if(!bp.n){var e=el("li","empty","Ninguém com esse perfil ainda.");sub.appendChild(e);}
+      else Q.forEach(function(q,i){
+        var best=topOption(bp.perQuestion[i]);if(!best)return;
+        var lf=el("li"),leaf=el("div","leaf");leaf.style.setProperty("--c",p.color);
+        leaf.appendChild(el("span","qn",(i+1)+". "+q.q));
+        leaf.appendChild(el("span","",q.o[best]+" ("+bp.perQuestion[i][best]+" de "+bp.n+")"));
+        lf.appendChild(leaf);sub.appendChild(lf);
+      });
+      det.appendChild(sub);li.appendChild(det);ul.appendChild(li);
+    });
+    rd.appendChild(ul);root.appendChild(rd);tree.appendChild(root);
+  }
+  function renderQuestions(d){
+    var box=$("qlist");
+    Array.prototype.forEach.call(box.querySelectorAll("details"),function(x){openQ[x.dataset.i]=x.open;});
+    box.innerHTML="";
+    Q.forEach(function(q,i){
+      var det=el("details");det.dataset.i=i;det.open=openQ[i]!==undefined?openQ[i]:i===0;
+      det.appendChild(el("summary","",(i+1)+". "+q.q));
+      var wrap=el("div","opts2"),c=d.perQuestion[i],t=KEYS.reduce(function(s,k){return s+c[k];},0);
+      KEYS.slice().sort(function(a,b){return c[b]-c[a];}).forEach(function(k){
+        var o=el("div","opt2"),n=el("div","name");
+        n.appendChild(el("span","",q.o[k]));n.appendChild(el("b","",c[k]+" · "+pct(c[k],t)+"%"));
+        o.appendChild(n);o.appendChild(bar(P[k].color,pct(c[k],t)));wrap.appendChild(o);
+      });
+      det.appendChild(wrap);box.appendChild(det);
+    });
+  }
+  function renderFeed(d){
+    var box=$("feed");box.innerHTML="";
+    if(!d.recent.length){box.appendChild(el("li","empty","Aguardando as primeiras respostas..."));return;}
+    d.recent.forEach(function(r){var li=el("li");li.appendChild(el("span","",P[r.p].emoji+" "+P[r.p].name));li.appendChild(el("time","",ago(r.t)));box.appendChild(li);});
+  }
+  function render(d){renderTotals(d);renderProfiles(d);renderTree(d);renderQuestions(d);renderFeed(d);}
+
+  function setLive(ok,txt){$("live").className="live"+(ok?"":" off");$("livetxt").textContent=txt;}
+  function load(){
+    return fetch("/api/stats?full=1",{headers:{"x-admin-key":key},cache:"no-store"}).then(function(r){
+      return r.json().then(function(j){
+        if(r.status===401){throw {auth:true};}
+        if(!r.ok)throw new Error(j.error||"erro");
+        return j;
+      });
+    });
+  }
+  function enter(){
+    $("login").hidden=true;$("dash").hidden=false;drawQR();
+    var tick=function(){load().then(function(d){setLive(true,"ao vivo");render(d);}).catch(function(e){
+      if(e&&e.auth){leave("Chave incorreta.");return;}
+      setLive(false,"sem conexão, tentando de novo...");
+    });};
+    tick();timer=setInterval(tick,3000);
+  }
+  function leave(msg){
+    if(timer){clearInterval(timer);timer=null;}
+    try{sessionStorage.removeItem("quiz-admin");}catch(e){}
+    key="";$("dash").hidden=true;$("login").hidden=false;$("loginerr").textContent=msg||"";
+  }
+  $("loginform").addEventListener("submit",function(e){
+    e.preventDefault();key=$("key").value.trim();if(!key)return;
+    $("loginerr").textContent="";
+    load().then(function(){try{sessionStorage.setItem("quiz-admin",key);}catch(e){}enter();}).catch(function(err){
+      $("loginerr").textContent=(err&&err.auth)?"Chave incorreta.":"Não consegui carregar: "+(err&&err.message||"erro");
+    });
+  });
+  if(key){enter();}else{$("login").hidden=false;}
+})();
+</script>
+</body>
+</html>
